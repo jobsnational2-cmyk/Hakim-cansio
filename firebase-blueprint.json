@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Private virtual-chip wallet and lifetime statistics owned strictly by the signed-in player. Contains no email or contact PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Player display name (1-40 chars)." },
+        "chips": { "type": "integer", "description": "Current virtual chip balance (0 to 1,000,000,000)." },
+        "totalWon": { "type": "integer", "description": "Lifetime virtual chips won." },
+        "totalWagered": { "type": "integer", "description": "Lifetime virtual chips wagered." },
+        "gamesPlayed": { "type": "integer", "description": "Total completed rounds." },
+        "wins": { "type": "integer", "description": "Total winning rounds." },
+        "biggestWin": { "type": "integer", "description": "Largest single-round virtual payout." },
+        "currentStreak": { "type": "integer", "description": "Current consecutive winning rounds." },
+        "bestStreak": { "type": "integer", "description": "Highest consecutive win streak achieved." },
+        "dailyBonusDay": { "type": "string", "description": "ISO date YYYY-MM-DD of the most recent daily bonus claim." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "chips",
+        "totalWon",
+        "totalWagered",
+        "gamesPlayed",
+        "wins",
+        "biggestWin",
+        "currentStreak",
+        "bestStreak",
+        "dailyBonusDay",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameRound": {
+      "title": "GameRound",
+      "description": "Immutable history record for one completed virtual-chip game round.",
+      "type": "object",
+      "properties": {
+        "game": { "type": "string", "enum": ["SLOTS", "BLACKJACK", "ROULETTE", "DICE"] },
+        "bet": { "type": "integer", "description": "Virtual chip wager placed (1 to 1,000,000)." },
+        "payout": { "type": "integer", "description": "Virtual chips returned (0 to 100,000,000)." },
+        "netChange": { "type": "integer", "description": "Net chip delta for the round." },
+        "summary": { "type": "string", "description": "Short result description (1-80 chars)." },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "PUSH"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Round timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["game", "bet", "payout", "netChange", "summary", "outcome", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Non-PII public ranking entry shared with signed-in players when publicVisible is true.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the ranked player." },
+        "displayName": { "type": "string", "description": "Public player nickname (1-40 chars)." },
+        "chips": { "type": "integer", "description": "Current virtual chip balance." },
+        "wins": { "type": "integer", "description": "Total winning rounds." },
+        "biggestWin": { "type": "integer", "description": "Largest single-round virtual payout." },
+        "favoriteGame": { "type": "string", "enum": ["SLOTS", "BLACKJACK", "ROULETTE", "DICE", "NONE"] },
+        "publicVisible": { "type": "boolean", "description": "Whether this entry appears on the global leaderboard." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "chips",
+        "wins",
+        "biggestWin",
+        "favoriteGame",
+        "publicVisible",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private virtual-chip wallet and lifetime game statistics for each authenticated player."
+    },
+    "/users/{userId}/rounds/{roundId}": {
+      "schema": { "$ref": "#/entities/GameRound" },
+      "description": "Chronological game round history scoped under the owning user."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global virtual-chip rankings readable by signed-in players when publicVisible is true; writable only by the owner."
+    }
+  }
+}

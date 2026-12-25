@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">Hakim Casino</string>
+    <string name="brand_wordmark">HAKIM</string>
+    <string name="brand_subtitle">ROYAL DIGITAL LOUNGE</string>
+    <string name="virtual_chips_badge">VIRTUAL CHIPS • PLAY FOR FUN</string>
+    <string name="virtual_chips_disclaimer">All games use free virtual chips with no real-money value. For entertainment only.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="signing_in">Connecting…</string>
+    <string name="auth_tagline">Sign in to sync your virtual chip wallet, daily bonus streak, and global Hakim leaderboard ranking.</string>
+    <string name="nav_lobby">Lobby</string>
+    <string name="nav_ranks">Ranks</string>
+    <string name="nav_profile">Profile</string>
+    <string name="daily_bonus_title">Daily Lounge Bonus</string>
+    <string name="daily_bonus_claim">Claim +500</string>
+    <string name="daily_bonus_claimed">Claimed Today</string>
+    <string name="emergency_refill_label">Refill +500</string>
+    <string name="game_slots">Royal Slots</string>
+    <string name="game_slots_desc">3-reel brass classics • up to 15x</string>
+    <string name="game_blackjack">Blackjack 21</string>
+    <string name="game_blackjack_desc">Beat the dealer • 2.5x natural</string>
+    <string name="game_roulette">Roulette Wheel</string>
+    <string name="game_roulette_desc">Red, Black, Even, Odd &amp; Zero</string>
+    <string name="game_dice">Hi-Lo Dice</string>
+    <string name="game_dice_desc">Retro LCD dual-dice duel</string>
+    <string name="leaderboard_title">Global Ranks</string>
+    <string name="leaderboard_empty">No ranked players yet. Play a round to take the crown.</string>
+    <string name="history_empty">No rounds played yet. Choose a table in the Lobby to begin.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="back">Back</string>
+</resources>

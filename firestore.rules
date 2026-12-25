@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidGameName(name) {
+      return name is string && name in ['SLOTS', 'BLACKJACK', 'ROULETTE', 'DICE'];
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.chips is int && data.chips >= 0 && data.chips <= 1000000000 &&
+             data.totalWon is int && data.totalWon >= 0 && data.totalWon <= 10000000000 &&
+             data.totalWagered is int && data.totalWagered >= 0 && data.totalWagered <= 10000000000 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 100000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= data.gamesPlayed &&
+             data.biggestWin is int && data.biggestWin >= 0 && data.biggestWin <= 1000000000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 10000000 &&
+             data.dailyBonusDay is string && data.dailyBonusDay.size() <= 16;
+    }
+
+    function isValidGameRound(data) {
+      return isValidGameName(data.game) &&
+             data.bet is int && data.bet >= 1 && data.bet <= 1000000 &&
+             data.payout is int && data.payout >= 0 && data.payout <= 100000000 &&
+             data.netChange is int && data.netChange >= -1000000 && data.netChange <= 100000000 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 80 &&
+             data.outcome is string && data.outcome in ['WIN', 'LOSS', 'PUSH'];
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.chips is int && data.chips >= 0 && data.chips <= 1000000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 100000000 &&
+             data.biggestWin is int && data.biggestWin >= 0 && data.biggestWin <= 1000000000 &&
+             data.favoriteGame is string && data.favoriteGame in ['SLOTS', 'BLACKJACK', 'ROULETTE', 'DICE', 'NONE'] &&
+             data.publicVisible is bool;
+    }
+
+    // --- Private Player Wallet & Lifetime Stats ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'chips', 'totalWon', 'totalWagered',
+                         'gamesPlayed', 'wins', 'biggestWin', 'currentStreak', 'bestStreak',
+                         'dailyBonusDay', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'chips', 'totalWon', 'totalWagered',
+                         'gamesPlayed', 'wins', 'biggestWin', 'currentStreak', 'bestStreak',
+                         'dailyBonusDay', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'chips', 'totalWon', 'totalWagered',
+                         'gamesPlayed', 'wins', 'biggestWin', 'currentStreak', 'bestStreak',
+                         'dailyBonusDay', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Immutable Game Round History Subcollection ---
+      match /rounds/{roundId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(roundId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(roundId) &&
+                         incoming().keys().hasAll([
+                           'game', 'bet', 'payout', 'netChange', 'summary', 'outcome', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'game', 'bet', 'payout', 'netChange', 'summary', 'outcome', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidGameRound(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(roundId);
+      }
+    }
+
+    // --- Public Global Leaderboard (Non-PII Rankings) ---
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || existing().publicVisible == true);
+      allow list: if isSignedIn() && resource.data.publicVisible == true;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'chips', 'wins', 'biggestWin',
+                         'favoriteGame', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'chips', 'wins', 'biggestWin',
+                         'favoriteGame', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'chips', 'wins', 'biggestWin',
+                         'favoriteGame', 'publicVisible', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

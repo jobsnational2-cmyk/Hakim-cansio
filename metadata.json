@@ -1,0 +1,6 @@
+{
+  "name": "Hakim Casino",
+  "description": "Play-money online gaming lounge with Slots, Blackjack, Roulette, Hi-Lo Dice, daily virtual chip bonuses, and a live cloud leaderboard. Virtual chips only for entertainment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
